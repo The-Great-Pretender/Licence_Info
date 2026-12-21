@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Licence &amp; Expiry">
+<meta name="theme-color" content="#f4f5f2">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Candidate Licence and Expiry Info v0.1</title>
+<style>
+:root{
+  --bg:#f4f5f2; --surface:#fff; --ink:#1c2321; --muted:#5f6b67; --line:#d9ddd8; --focus:#1f6f8b;
+  --warn:#9a5b00; --warn-bg:#fff4dd; --bad:#a3221b; --bad-bg:#fde8e6; --ok:#2f6b2f; --ok-bg:#e7f3e3;
+  --t-reval:#a6f56b; --t-revalatpl:#53ac35; --t-renewal:#72bff7; --t-lst:#f29ec9; --t-mpl:#f9d85a; --t-zfs:#6fe2cf;
+  --newexp:#9cf8e8;
+  --r:12px;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 90px) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1100px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.session{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input,select,textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px;width:100%}
+input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--focus) 30%,transparent);border-color:var(--focus)}
+.session input{width:auto;min-width:160px}
+.crew{margin-top:22px}
+.crew h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.crew h2 .btn{text-transform:none;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px}
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--line);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card .band{height:8px;background:var(--type,#ccc)}
+.card .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 4px}
+.card .hd strong{font-size:15px}
+.seat{display:flex;gap:4px}
+.seat button{min-width:48px}
+.types{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 4px}
+.types button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;min-height:38px;font:inherit;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer}
+.types button i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid rgba(0,0,0,.15)}
+.types button[aria-pressed=true]{background:var(--c);border-color:rgba(0,0,0,.35);font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 14px}
+.fields .full{grid-column:1/-1}
+.expiry-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.newexp input{background:var(--type)}
+.newexp.changed input{background:var(--newexp);border-color:#3aa9a0}
+.hint{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;min-height:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;min-height:36px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.flags{display:flex;flex-direction:column;gap:6px;padding:0 14px 14px}
+.flag{font-size:13.5px;padding:8px 10px;border-radius:8px;line-height:1.35}
+.flag.warn{background:var(--warn-bg);color:var(--warn)}
+.flag.bad{background:var(--bad-bg);color:var(--bad);font-weight:600}
+.flag.ok{background:var(--ok-bg);color:var(--ok)}
+.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;min-height:42px;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.danger{color:var(--bad)}
+.btn.sm{font-size:13px;min-height:34px;padding:6px 10px}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) max(16px,env(safe-area-inset-left));z-index:5}
+.bar .in{max-width:1100px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .sp{flex:1}
+.saved{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin-top:24px;line-height:1.5}
+dialog{border:none;border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h3{margin:0 0 8px}
+dialog p{margin:0 0 16px;color:var(--muted);line-height:1.45}
+dialog .medsrc{font-size:12px;margin-top:-6px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.show{opacity:1}
+#printSheet{display:none}
+@media (max-width:520px){.fields,.expiry-pair{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{padding:0;background:#fff}
+  .wrap,.bar,.toast,dialog{display:none!important}
+  #printSheet{display:block;font-family:Calibri,Arial,sans-serif;color:#000}
+  #printSheet h4{margin:4mm 0 2mm;font-style:italic;font-size:12pt}
+  #printSheet .meta{font-size:10pt;margin-bottom:3mm}
+  #printSheet table{border-collapse:collapse;width:100%;margin-bottom:5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid}
+  #printSheet td{border:1px solid #000;padding:1.6mm 2mm;font-size:11pt}
+  #printSheet td.k{font-weight:700;width:32%}
+  #printSheet td.n{width:24%}
+  #printSheet .legend td{border:none;padding:1mm 2mm;font-size:10pt;width:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Candidate Licence and Expiry Info v0.1</h1>
+      <div class="sub">Two crews per session. Pick the check type, fill the details, then print or copy.</div>
+    </div>
+    <div class="session">
+      <label class="f">Session date<input type="date" id="sessDate"></label>
+      <label class="f">Device / Detail<input type="text" id="sessDetail" placeholder="e.g. FFS 737-8 Bay 2" autocomplete="off"></label>
+    </div>
+  </header>
+  <section class="crew" data-crew="0"><h2>This crew</h2><div class="grid"></div></section>
+  <section class="crew" data-crew="1"><h2>Next crew <button class="btn sm" id="promote" type="button">Move up to this crew</button></h2><div class="grid"></div></section>
+  <p class="note">New expiry is calculated from the rating expiry and session date: within 3 months of expiry it is the expiry + 12 months; if the expiry has passed (or the check is more than 3 months early) it is 12 months to the end of the current month. The box turns blue when the new expiry month differs from the current expiry month. For ZFS it is 8 weeks to the day from the session date, with no rating expiry needed. You can overwrite it. Always confirm against the candidate's licence and the operator's procedures. Nothing is stored: entries exist only while this page is open, so print, copy or export before closing it.</p>
+</div>
+
+<div class="bar"><div class="in">
+  <button class="btn primary" id="printBtn" type="button">Print / PDF</button>
+  <button class="btn" id="copyBtn" type="button">Copy text</button>
+  <button class="btn" id="csvBtn" type="button">Export CSV</button>
+  <span class="sp"></span>
+  <span class="saved" id="saved">Not stored: cleared when closed</span>
+  <button class="btn danger" id="clearBtn" type="button">Clear all</button>
+</div></div>
+
+<dialog id="medDlg"><h3 id="medT"></h3><p id="medP"></p><p class="medsrc">Brief summary only. The wording on the candidate's medical certificate takes precedence.</p><div class="row"><button class="btn primary" id="medOk">OK</button></div></dialog>
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="btn" value="cancel" id="dlgNo">Cancel</button><button class="btn primary" id="dlgYes">Confirm</button></div></dialog>
+<div class="toast" id="toast"></div>
+<div id="printSheet"></div>
+
+<script>
+const TYPES=[
+ {id:'reval',label:'Revalidation',c:'var(--t-reval)',hex:'#a6f56b'},
+ {id:'revalatpl',label:'Revalidation + ATPL LST',c:'var(--t-revalatpl)',hex:'#53ac35'},
+ {id:'renewal',label:'Renewal',c:'var(--t-renewal)',hex:'#72bff7'},
+ {id:'lst',label:'LST (Initial / Rating)',c:'var(--t-lst)',hex:'#f29ec9'},
+ {id:'mpl',label:'MPL LST',c:'var(--t-mpl)',hex:'#f9d85a'},
+ {id:'zfs',label:'ZFS',c:'var(--t-zfs)',hex:'#6fe2cf'}];
+const MED=['VDL','VML','VNL','OML','OSL','TML','SSL'];
+const MED_INFO={
+ VDL:['Distant vision correction','Must wear corrective lenses for distant vision and carry a spare set of spectacles.'],
+ VML:['Multifocal correction','Must wear multifocal spectacles correcting distant, intermediate and near vision, and carry a spare set.'],
+ VNL:['Near vision correction','Must have corrective spectacles for near vision readily available, and carry a spare set.'],
+ OML:['Operational multi-pilot limitation','Class 1 only. Valid only as or with a qualified co-pilot; no single-pilot operations.'],
+ OSL:['Operational safety pilot limitation','Valid only with a safety pilot and in an aircraft with dual controls. Not normally applied to a Class 1 for CAT multi-pilot flying; check the certificate.'],
+ TML:['Time limitation','The medical certificate has a shorter validity period than normal. Check the expiry date on the certificate.'],
+ SSL:['Special restriction','A special restriction as written on the medical certificate. Read the certificate for the exact wording.']};
+const blank=()=>({type:'reval',seat:'',name:'',dob:'',lic:'',rating:'',newexp:'',newexpAuto:true,med:'',restr:[],restrTxt:''});
+let S={date:todayISO(),detail:'',crews:[[blank(),blank()],[blank(),blank()]]};
+function save(){}
+function el(id){return document.getElementById(id)}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pd(s){if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)}
+function eom(y,m){return new Date(y,m+1,0)}
+function addMonthsEOM(d,n){return eom(d.getFullYear(),d.getMonth()+n)}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function ym(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function fmtD(s){const d=pd(s);return d?String(d.getDate()).padStart(2,'0')+' '+MON[d.getMonth()]+' '+d.getFullYear():''}
+function fmtM(s){if(!s)return'';const[y,m]=s.split('-').map(Number);return MON[m-1]+' '+y}
+function typeOf(id){return TYPES.find(t=>t.id===id)||TYPES[0]}
+function age(dob,at){const b=pd(dob);if(!b||!at)return null;let a=at.getFullYear()-b.getFullYear();if(at.getMonth()<b.getMonth()||(at.getMonth()===b.getMonth()&&at.getDate()<b.getDate()))a--;return a}
+
+function suggest(c){
+  const sd=pd(S.date);if(!sd)return{v:'',why:''};
+  if(c.type==='zfs'){const z=new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+56);return{v:iso(z),why:'ZFS: session date + 8 weeks'}}
+  const r=pd(c.rating);if(!r)return{v:'',why:'Enter current rating expiry'};
+  if(sd>r)return{v:iso(addMonthsEOM(sd,12)),why:'Expired: end of current month + 12 months'};
+  const winStart=new Date(r.getFullYear(),r.getMonth()-3,r.getDate());
+  if(sd>=winStart)return{v:iso(addMonthsEOM(r,12)),why:'Within 3 months of expiry: expiry + 12 months'};
+  return{v:iso(addMonthsEOM(sd,12)),why:'More than 3 months before expiry: end of current month + 12 months'};
+}
+function monthChanged(c){const r=pd(c.rating),n=pd(c.newexp);return !!(r&&n&&r.getMonth()!==n.getMonth())}
+function flags(c){
+  const out=[],sd=pd(S.date);if(!sd)return out;
+  const r=pd(c.rating),m=pd(c.med);
+  if(r&&sd>r&&(c.type==='reval'||c.type==='revalatpl'))out.push(['bad','Rating expired '+fmtD(c.rating)+'. This is a renewal, not a revalidation.']);
+  if(r&&c.type==='renewal'&&sd<=r)out.push(['warn','Rating still valid on the session date. Check whether this should be a revalidation.']);
+  if(m){const days=Math.round((m-sd)/864e5);
+    if(days<0)out.push(['bad','Medical expired '+fmtD(c.med)+'.']);
+    else if(days<=30)out.push(['warn','Medical expires in '+days+' day'+(days===1?'':'s')+' ('+fmtD(c.med)+').']);}
+  const a=age(c.dob,sd);if(a!==null){if(a>=65)out.push(['bad','Age '+a+'. FCL.065: no CAT privileges at 65 or over.']);else if(a>=60)out.push(['warn','Age '+a+'. Check FCL.065 multi-pilot conditions and medical validity.']);}
+  if(c.lic&&!/^[A-Z]{2,3}[.\-\s]?FCL/i.test(c.lic)&&c.lic.length>3)out.push(['warn','Licence number does not start with a state and FCL prefix (e.g. UK.FCL.). Check it.']);
+  return out;
+}
+
+function render(){
+  el('sessDate').value=S.date||'';el('sessDetail').value=S.detail||'';
+  document.querySelectorAll('.crew').forEach(sec=>{
+    const ci=+sec.dataset.crew,g=sec.querySelector('.grid');g.innerHTML='';
+    S.crews[ci].forEach((c,pi)=>g.appendChild(card(c,ci,pi)));
+  });
+}
+function card(c,ci,pi){
+  const t=typeOf(c.type),d=document.createElement('article');d.className='card';d.style.setProperty('--type',t.c);
+  d.innerHTML=`<div class="band"></div>
+  <div class="hd"><strong>Candidate ${pi+1}</strong><div class="seat">${['CPT','FO'].map(s=>`<button type="button" class="btn sm" data-seat="${s}" aria-pressed="${c.seat===s}">${s}</button>`).join('')}</div></div>
+  <div class="types" role="group" aria-label="Check type">${TYPES.map(x=>`<button type="button" data-type="${x.id}" style="--c:${x.c}" aria-pressed="${c.type===x.id}"><i></i>${x.label}</button>`).join('')}</div>
+  <div class="fields">
+    <label class="f full">Name<input data-k="name" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" placeholder="Surname, First name"></label>
+    <label class="f">DoB<input type="date" data-k="dob" value="${c.dob}"><span class="hint" data-age></span></label>
+    <label class="f">Licence No.<input data-k="lic" value="${esc(c.lic)}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="UK.FCL.…"></label>
+    <div class="expiry-pair">
+      <label class="f">Rating expiry<input type="date" data-k="rating" value="${c.rating}"></label>
+      <label class="f newexp">New expiry<input type="date" data-k="newexp" value="${c.newexp}"><span class="hint" data-why></span></label>
+    </div>
+    <label class="f">Medical expiry<input type="date" data-k="med" value="${c.med}"></label>
+    <div class="f">Medical restrictions
+      <div class="chips">${['None',...MED].map(r=>`<button type="button" data-restr="${r}" aria-pressed="${c.restr.includes(r)}">${r}</button>`).join('')}</div>
+      <input data-k="restrTxt" value="${esc(c.restrTxt)}" placeholder="Other / details" autocomplete="off">
+    </div>
+  </div>
+  <div class="flags"></div>`;
+  const upd=()=>{refresh(d,c);save()};
+  d.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',()=>{
+    let v=inp.value;if(inp.dataset.k==='lic'){v=v.toUpperCase();inp.value=v}
+    c[inp.dataset.k]=v;if(inp.dataset.k==='newexp')c.newexpAuto=!v;upd()}));
+  d.querySelectorAll('[data-type]').forEach(b=>b.addEventListener('click',()=>{c.type=b.dataset.type;d.style.setProperty('--type',typeOf(c.type).c);
+    d.querySelectorAll('[data-type]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()}));
+  d.querySelectorAll('[data-seat]').forEach(b=>b.addEventListener('click',()=>{c.seat=c.seat===b.dataset.seat?'':b.dataset.seat;
+    d.querySelectorAll('[data-seat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.seat===c.seat));save()}));
+  d.querySelectorAll('[data-restr]').forEach(b=>b.addEventListener('click',()=>{const r=b.dataset.restr;
+    if(r==='None')c.restr=c.restr.includes('None')?[]:['None'];
+    else{c.restr=c.restr.filter(x=>x!=='None');const on=!c.restr.includes(r);c.restr=on?[...c.restr,r]:c.restr.filter(x=>x!==r);if(on)showMed(r)}
+    d.querySelectorAll('[data-restr]').forEach(x=>x.setAttribute('aria-pressed',c.restr.includes(x.dataset.restr)));save()}));
+  refresh(d,c);return d;
+}
+function refresh(d,c){
+  const s=suggest(c),ne=d.querySelector('[data-k=newexp]');
+  if(c.newexpAuto){c.newexp=s.v;ne.value=s.v}
+  ne.closest('.newexp').classList.toggle('changed',monthChanged(c));
+  d.querySelector('[data-why]').textContent=c.newexpAuto?s.why:(s.v&&s.v!==c.newexp?'Manual entry (calculated '+fmtD(s.v)+')':'Manual entry');
+  const a=age(c.dob,pd(S.date));d.querySelector('[data-age]').textContent=a!==null?'Age '+a+' on session date':'';
+  d.querySelector('.flags').innerHTML=flags(c).map(([k,t])=>`<div class="flag ${k}">${t}</div>`).join('');
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function restrStr(c){return[...c.restr,c.restrTxt].filter(Boolean).join(', ')}
+function filled(c){return c.name||c.lic||c.dob||c.rating||c.med}
+
+function buildPrint(){
+  const blk=c=>{const h=typeOf(c.type).hex;return`<table style="background:${h}"><tr><td class="k">Name</td><td>${esc(c.name)}${c.seat?' ('+c.seat+')':''}</td><td class="n" style="border:none;background:#fff"></td></tr>
+  <tr><td class="k">DoB</td><td>${fmtD(c.dob)}</td><td class="n" style="border:none;background:#fff"></td></tr>
+  <tr><td class="k">Licence No.</td><td>${esc(c.lic)}</td><td class="n" style="border:none;background:#fff"></td></tr>
+  <tr><td class="k">Rating Expiry / New Expiry</td><td>${fmtD(c.rating)}</td><td class="n" style="background:${monthChanged(c)?'#9cf8e8':h}">${fmtD(c.newexp)}</td></tr>
+  <tr><td class="k">Medical Expiry</td><td>${fmtD(c.med)}</td><td class="n" style="border:none;background:#fff"></td></tr>
+  <tr><td class="k">Medical Restrictions</td><td>${esc(restrStr(c))}</td><td class="n" style="border:none;background:#fff"></td></tr></table>`};
+  el('printSheet').innerHTML=`<div class="meta"><b>Session:</b> ${fmtD(S.date)}${S.detail?' &nbsp; '+esc(S.detail):''}</div>`+
+  S.crews[0].map(blk).join('')+
+  `<table class="legend">${TYPES.map(t=>`<tr><td style="background:${t.hex};width:40%">${t.label}</td><td></td></tr>`).join('')}</table>`+
+  `<h4>Next crew</h4>`+S.crews[1].map(blk).join('');
+}
+function asText(){
+  const L=[`Session ${fmtD(S.date)}${S.detail?' – '+S.detail:''}`];
+  S.crews.forEach((cr,ci)=>{L.push('',ci?'NEXT CREW':'THIS CREW');cr.forEach((c,pi)=>{if(!filled(c))return;
+    L.push(`${pi+1}. ${c.name||'—'}${c.seat?' ('+c.seat+')':''} – ${typeOf(c.type).label}`,
+    `   DoB ${fmtD(c.dob)||'—'} | Licence ${c.lic||'—'}`,
+    `   Rating exp ${fmtD(c.rating)||'—'} → new ${fmtD(c.newexp)||'—'}`,
+    `   Medical exp ${fmtD(c.med)||'—'} | Restrictions ${restrStr(c)||'—'}`)})});
+  return L.join('\n');
+}
+function csv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Session date','Detail','Crew','Candidate','Seat','Check type','Name','DoB','Licence No.','Rating expiry','New expiry','Medical expiry','Medical restrictions']];
+  S.crews.forEach((cr,ci)=>cr.forEach((c,pi)=>{if(filled(c))rows.push([S.date,S.detail,ci?'Next':'This',pi+1,c.seat,typeOf(c.type).label,c.name,c.dob,c.lic,c.rating,c.newexp,c.med,restrStr(c)])}));
+  return rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+function showMed(r){const i=MED_INFO[r];if(!i)return;el('medT').textContent=r+' – '+i[0];el('medP').textContent=i[1];const d=el('medDlg');el('medOk').onclick=()=>d.close();d.showModal()}
+function toast(t){const x=el('toast');x.textContent=t;x.classList.add('show');clearTimeout(x._t);x._t=setTimeout(()=>x.classList.remove('show'),2200)}
+function ask(t,p,yes,fn){el('dlgT').textContent=t;el('dlgP').textContent=p;el('dlgYes').textContent=yes;const d=el('dlg');
+  el('dlgYes').onclick=()=>{d.close();fn()};el('dlgNo').onclick=()=>d.close();d.showModal()}
+
+el('sessDate').addEventListener('input',e=>{S.date=e.target.value;save();render()});
+el('sessDetail').addEventListener('input',e=>{S.detail=e.target.value;save()});
+el('printBtn').onclick=()=>{buildPrint();try{window.print()}catch(e){toast('Printing is not available here')}};
+el('copyBtn').onclick=async()=>{const t=asText();try{await navigator.clipboard.writeText(t);toast('Copied to clipboard')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied to clipboard')}catch(_){toast('Copy failed')}ta.remove()}};
+el('csvBtn').onclick=()=>{const b=new Blob(['\ufeff'+csv()],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='licence-sheet-'+(S.date||todayISO())+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('CSV downloaded')};
+el('clearBtn').onclick=()=>ask('Clear all candidates?','This removes every candidate from both crews. The session date resets to today.','Clear all',()=>{S={date:todayISO(),detail:'',crews:[[blank(),blank()],[blank(),blank()]]};save();render();toast('Cleared')});
+el('promote').onclick=()=>ask('Move next crew up?','The next crew replaces this crew, and the next crew is left blank for new candidates.','Move up',()=>{S.crews=[S.crews[1],[blank(),blank()]];save();render();window.scrollTo({top:0,behavior:'smooth'});toast('Next crew moved up')});
+window.addEventListener('beforeprint',buildPrint);
+render();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
