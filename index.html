@@ -30,7 +30,11 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .session{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-input,select,textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px;width:100%}
+input,select,textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px;width:100%;min-width:0;max-width:100%}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+.f{min-width:0}
+.session select{width:auto;min-width:130px}
 input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--focus) 30%,transparent);border-color:var(--focus)}
 .session input{width:auto;min-width:160px}
 .crew{margin-top:22px}
@@ -47,9 +51,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .types button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;min-height:38px;font:inherit;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer}
 .types button i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid rgba(0,0,0,.15)}
 .types button[aria-pressed=true]{background:var(--c);border-color:rgba(0,0,0,.35);font-weight:600}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 14px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px 14px 14px}
 .fields .full{grid-column:1/-1}
-.expiry-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .restr{grid-column:1/-1;margin-top:2px}
+.expiry-pair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .newexp input{background:var(--type)}
 .newexp.changed input{background:var(--newexp);border-color:#3aa9a0}
 .hint{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;min-height:16px}
@@ -105,7 +110,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
     </div>
     <div class="session">
       <label class="f">Session date<input type="date" id="sessDate"></label>
-      <label class="f">Device / Detail<input type="text" id="sessDetail" placeholder="e.g. FFS 737-8 Bay 2" autocomplete="off"></label>
+      <label class="f">Detail<select id="sessDetail"><option value="">—</option><option>AT1/2</option><option>AL1/2</option><option>ZFS</option></select></label>
+      <label class="f">Device 1<select id="sessDev1"><option value="">—</option><option>BT-689</option><option>BT-690</option><option>BT-692</option><option>BT-780</option></select></label>
+      <label class="f">Device 2<select id="sessDev2"><option value="">—</option><option>BT-689</option><option>BT-690</option><option>BT-692</option><option>BT-780</option></select></label>
     </div>
   </header>
   <section class="crew" data-crew="0"><h2>This crew</h2><div class="grid"></div></section>
@@ -145,7 +152,7 @@ const MED_INFO={
  TML:['Time limitation','The medical certificate has a shorter validity period than normal. Check the expiry date on the certificate.'],
  SSL:['Special restriction','A special restriction as written on the medical certificate. Read the certificate for the exact wording.']};
 const blank=()=>({type:'reval',seat:'',name:'',dob:'',lic:'',rating:'',newexp:'',newexpAuto:true,med:'',restr:[],restrTxt:''});
-let S={date:todayISO(),detail:'',crews:[[blank(),blank()],[blank(),blank()]]};
+let S={date:todayISO(),detail:'',dev1:'',dev2:'',crews:[[blank(),blank()],[blank(),blank()]]};
 function save(){}
 function el(id){return document.getElementById(id)}
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -179,12 +186,11 @@ function flags(c){
     if(days<0)out.push(['bad','Medical expired '+fmtD(c.med)+'.']);
     else if(days<=30)out.push(['warn','Medical expires in '+days+' day'+(days===1?'':'s')+' ('+fmtD(c.med)+').']);}
   const a=age(c.dob,sd);if(a!==null){if(a>=65)out.push(['bad','Age '+a+'. FCL.065: no CAT privileges at 65 or over.']);else if(a>=60)out.push(['warn','Age '+a+'. Check FCL.065 multi-pilot conditions and medical validity.']);}
-  if(c.lic&&!/^[A-Z]{2,3}[.\-\s]?FCL/i.test(c.lic)&&c.lic.length>3)out.push(['warn','Licence number does not start with a state and FCL prefix (e.g. UK.FCL.). Check it.']);
   return out;
 }
 
 function render(){
-  el('sessDate').value=S.date||'';el('sessDetail').value=S.detail||'';
+  el('sessDate').value=S.date||'';el('sessDetail').value=S.detail||'';el('sessDev1').value=S.dev1||'';el('sessDev2').value=S.dev2||'';
   document.querySelectorAll('.crew').forEach(sec=>{
     const ci=+sec.dataset.crew,g=sec.querySelector('.grid');g.innerHTML='';
     S.crews[ci].forEach((c,pi)=>g.appendChild(card(c,ci,pi)));
@@ -198,13 +204,13 @@ function card(c,ci,pi){
   <div class="fields">
     <label class="f full">Name<input data-k="name" value="${esc(c.name)}" autocomplete="off" autocapitalize="words" placeholder="Surname, First name"></label>
     <label class="f">DoB<input type="date" data-k="dob" value="${c.dob}"><span class="hint" data-age></span></label>
-    <label class="f">Licence No.<input data-k="lic" value="${esc(c.lic)}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="UK.FCL.…"></label>
+    <label class="f">CAA Ref. No.<input data-k="lic" value="${esc(c.lic)}" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
     <div class="expiry-pair">
       <label class="f">Rating expiry<input type="date" data-k="rating" value="${c.rating}"></label>
       <label class="f newexp">New expiry<input type="date" data-k="newexp" value="${c.newexp}"><span class="hint" data-why></span></label>
     </div>
     <label class="f">Medical expiry<input type="date" data-k="med" value="${c.med}"></label>
-    <div class="f">Medical restrictions
+    <div class="f restr">Medical restrictions
       <div class="chips">${['None',...MED].map(r=>`<button type="button" data-restr="${r}" aria-pressed="${c.restr.includes(r)}">${r}</button>`).join('')}</div>
       <input data-k="restrTxt" value="${esc(c.restrTxt)}" placeholder="Other / details" autocomplete="off">
     </div>
@@ -239,28 +245,28 @@ function filled(c){return c.name||c.lic||c.dob||c.rating||c.med}
 function buildPrint(){
   const blk=c=>{const h=typeOf(c.type).hex;return`<table style="background:${h}"><tr><td class="k">Name</td><td>${esc(c.name)}${c.seat?' ('+c.seat+')':''}</td><td class="n" style="border:none;background:#fff"></td></tr>
   <tr><td class="k">DoB</td><td>${fmtD(c.dob)}</td><td class="n" style="border:none;background:#fff"></td></tr>
-  <tr><td class="k">Licence No.</td><td>${esc(c.lic)}</td><td class="n" style="border:none;background:#fff"></td></tr>
+  <tr><td class="k">CAA Ref. No.</td><td>${esc(c.lic)}</td><td class="n" style="border:none;background:#fff"></td></tr>
   <tr><td class="k">Rating Expiry / New Expiry</td><td>${fmtD(c.rating)}</td><td class="n" style="background:${monthChanged(c)?'#9cf8e8':h}">${fmtD(c.newexp)}</td></tr>
   <tr><td class="k">Medical Expiry</td><td>${fmtD(c.med)}</td><td class="n" style="border:none;background:#fff"></td></tr>
   <tr><td class="k">Medical Restrictions</td><td>${esc(restrStr(c))}</td><td class="n" style="border:none;background:#fff"></td></tr></table>`};
-  el('printSheet').innerHTML=`<div class="meta"><b>Session:</b> ${fmtD(S.date)}${S.detail?' &nbsp; '+esc(S.detail):''}</div>`+
+  el('printSheet').innerHTML=`<div class="meta"><b>Session:</b> ${fmtD(S.date)}${sessStr(' &nbsp; ')?' &nbsp; '+esc(sessStr(' | ')):''}</div>`+
   S.crews[0].map(blk).join('')+
   `<table class="legend">${TYPES.map(t=>`<tr><td style="background:${t.hex};width:40%">${t.label}</td><td></td></tr>`).join('')}</table>`+
   `<h4>Next crew</h4>`+S.crews[1].map(blk).join('');
 }
 function asText(){
-  const L=[`Session ${fmtD(S.date)}${S.detail?' – '+S.detail:''}`];
+  const L=[`Session ${fmtD(S.date)}${sessStr(' | ')?' – '+sessStr(' | '):''}`];
   S.crews.forEach((cr,ci)=>{L.push('',ci?'NEXT CREW':'THIS CREW');cr.forEach((c,pi)=>{if(!filled(c))return;
     L.push(`${pi+1}. ${c.name||'—'}${c.seat?' ('+c.seat+')':''} – ${typeOf(c.type).label}`,
-    `   DoB ${fmtD(c.dob)||'—'} | Licence ${c.lic||'—'}`,
+    `   DoB ${fmtD(c.dob)||'—'} | CAA Ref. No. ${c.lic||'—'}`,
     `   Rating exp ${fmtD(c.rating)||'—'} → new ${fmtD(c.newexp)||'—'}`,
     `   Medical exp ${fmtD(c.med)||'—'} | Restrictions ${restrStr(c)||'—'}`)})});
   return L.join('\n');
 }
 function csv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Session date','Detail','Crew','Candidate','Seat','Check type','Name','DoB','Licence No.','Rating expiry','New expiry','Medical expiry','Medical restrictions']];
-  S.crews.forEach((cr,ci)=>cr.forEach((c,pi)=>{if(filled(c))rows.push([S.date,S.detail,ci?'Next':'This',pi+1,c.seat,typeOf(c.type).label,c.name,c.dob,c.lic,c.rating,c.newexp,c.med,restrStr(c)])}));
+  const rows=[['Session date','Detail','Device 1','Device 2','Crew','Candidate','Seat','Check type','Name','DoB','CAA Ref. No.','Rating expiry','New expiry','Medical expiry','Medical restrictions']];
+  S.crews.forEach((cr,ci)=>cr.forEach((c,pi)=>{if(filled(c))rows.push([S.date,S.detail,S.dev1,S.dev2,ci?'Next':'This',pi+1,c.seat,typeOf(c.type).label,c.name,c.dob,c.lic,c.rating,c.newexp,c.med,restrStr(c)])}));
   return rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
 function showMed(r){const i=MED_INFO[r];if(!i)return;el('medT').textContent=r+' – '+i[0];el('medP').textContent=i[1];const d=el('medDlg');el('medOk').onclick=()=>d.close();d.showModal()}
@@ -269,11 +275,14 @@ function ask(t,p,yes,fn){el('dlgT').textContent=t;el('dlgP').textContent=p;el('d
   el('dlgYes').onclick=()=>{d.close();fn()};el('dlgNo').onclick=()=>d.close();d.showModal()}
 
 el('sessDate').addEventListener('input',e=>{S.date=e.target.value;save();render()});
-el('sessDetail').addEventListener('input',e=>{S.detail=e.target.value;save()});
+el('sessDetail').addEventListener('change',e=>{S.detail=e.target.value;save()});
+el('sessDev1').addEventListener('change',e=>{S.dev1=e.target.value;save()});
+el('sessDev2').addEventListener('change',e=>{S.dev2=e.target.value;save()});
+function sessStr(sep){return[S.detail&&'Detail '+S.detail,S.dev1&&'Device 1 '+S.dev1,S.dev2&&'Device 2 '+S.dev2].filter(Boolean).join(sep)}
 el('printBtn').onclick=()=>{buildPrint();try{window.print()}catch(e){toast('Printing is not available here')}};
 el('copyBtn').onclick=async()=>{const t=asText();try{await navigator.clipboard.writeText(t);toast('Copied to clipboard')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied to clipboard')}catch(_){toast('Copy failed')}ta.remove()}};
 el('csvBtn').onclick=()=>{const b=new Blob(['\ufeff'+csv()],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='licence-sheet-'+(S.date||todayISO())+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('CSV downloaded')};
-el('clearBtn').onclick=()=>ask('Clear all candidates?','This removes every candidate from both crews. The session date resets to today.','Clear all',()=>{S={date:todayISO(),detail:'',crews:[[blank(),blank()],[blank(),blank()]]};save();render();toast('Cleared')});
+el('clearBtn').onclick=()=>ask('Clear all candidates?','This removes every candidate from both crews. The session date resets to today.','Clear all',()=>{S={date:todayISO(),detail:'',dev1:'',dev2:'',crews:[[blank(),blank()],[blank(),blank()]]};save();render();toast('Cleared')});
 el('promote').onclick=()=>ask('Move next crew up?','The next crew replaces this crew, and the next crew is left blank for new candidates.','Move up',()=>{S.crews=[S.crews[1],[blank(),blank()]];save();render();window.scrollTo({top:0,behavior:'smooth'});toast('Next crew moved up')});
 window.addEventListener('beforeprint',buildPrint);
 render();
